@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MAK's Finances</title><meta name="theme-color" content="#0b6b5d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f3;--card:#fff;--ink:#17272a;--mute:#5b6b6d;--teal:#0b6b5d;--line:#d9e0dd;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1819;--card:#182426;--ink:#e6eeec;--mute:#9db0ae;--teal:#17826f;--line:#2a3b3d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hind Siliguri',system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 110px}
+h2{font-size:1.1rem;margin:20px 0 8px}a{color:inherit}small{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.hero{background:#0b6b5d;color:#fff;border:0}.hero b{font-size:2.3rem;display:block}.hero small{color:#d5efe9}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:46px}
+input,textarea,select{width:100%;margin:4px 0}input[type=checkbox]{width:auto;min-height:0}
+button.on,.go{background:var(--teal);color:#fff;border-color:var(--teal)}.go{width:100%;font-weight:700;margin-top:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;padding:8px 2px}
+#out{white-space:pre-wrap;overflow-wrap:anywhere}#out:empty{display:none}
+</style></head><body><main id="m"></main><nav id="n"></nav>
+<script>
+const ACC=['Cash','Bank','bKash','Nagad','Rocket'],FEE=['bKash','Nagad','Rocket'],
+CAT={e:[['Kacha bazar','কাঁচা বাজার'],['Fish/Meat','মাছ/মাংস'],['Groceries','মুদি'],['Transport','যাতায়াত'],['Rent','ভাড়া'],['Utilities','বিল'],['Maid','বুয়া'],['Education','শিক্ষা'],['Medicine','ওষুধ'],['Dining','বাইরে খাওয়া'],['Recharge','রিচার্জ'],['Gifts','উপহার'],['Charity','সাদাকাহ']],
+i:[['Salary','বেতন'],['Chamber','চেম্বার'],['Business','ব্যবসা'],['Rental','বাড়িভাড়া'],['Farm','কৃষি'],['Remittance','রেমিট্যান্স']]},
+ASK=[['Am I overspending?','বেশি খরচ হচ্ছে কি?'],['3 costs to cut','কোন ৩টি খরচ কমাব?'],['Is my emergency fund enough?','জরুরি ফান্ড কি যথেষ্ট?'],['Latest tax rebate rules','সর্বশেষ কর রেয়াত নিয়ম']],
+API='https://generativelanguage.googleapis.com/v1beta/';
+let D={tx:[],open:{},bp:{bKash:185,Nagad:125,Rocket:167},bn:false,z:{},last:''},db,tab='home',F=blank();
+const $=s=>document.querySelector(s),today=()=>new Date().toLocaleDateString('en-CA'),T=(e,b)=>D.bn?b:e,
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+en=s=>String(s).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),
+P=s=>{const m=en(s).replace(/[,\s৳]/g,'').match(/^(\d*)(?:\.(\d{0,2}))?/);return +m[1]*100+ +(m[2]||'').padEnd(2,'0')},
+M=p=>'৳'+(p/100).toLocaleString(D.bn?'bn-BD':'en-IN',{maximumFractionDigits:2}),
+fy=d=>{const y=+d.slice(0,4)-(+d.slice(5,7)<7);return y+'-'+(y+1)},
+key=()=>localStorage.gk||'',model=()=>localStorage.gm||'gemini-3.6-flash';
+function blank(){return{t:'e',a:'',c:0,acc:'Cash',to:'bKash',fee:false,d:'',n:''}}
+const bal=k=>D.tx.reduce((s,x)=>s+(x.acc===k?(x.t==='i'?x.a:-x.a-x.f):0)+(x.t==='x'&&x.to===k?x.a:0),D.open[k]||0),
+inc=f=>D.tx.filter(x=>x.t==='i'&&f(x)).reduce((s,x)=>s+x.a,0),
+spent=f=>D.tx.filter(f).reduce((s,x)=>s+x.f+(x.t==='e'?x.a:0),0);
+const idb=(m,f)=>new Promise((ok,no)=>{const t=db.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onabort=()=>no(t.error)});
+const save=()=>idb('readwrite',s=>s.put(D,'d')).catch(e=>alert('Not saved: '+e));
+const chips=(k,list,label=v=>v)=>`<div class="chips">${list.map(v=>`<button data-k="${k}" data-v="${v}" class="${F[k]==v?'on':''}">${label(v)}</button>`).join('')}</div>`;
+const line=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+const num=(label,attr,val)=>`<label>${label}<input inputmode="decimal" ${attr} value="${esc(val)}"></label>`;
+function zakat(){const z=D.z,gold=Math.round(((+en(z.v||0))+(+en(z.an||0))/16)*P(z.gr||0)),net=ACC.reduce((s,k)=>s+bal(k),0)+gold+P(z.other||0)-P(z.debt||0),nisab=z.sr?Math.round(52.5*P(z.sr)):Math.round(7.5*P(z.gr||0));
+return !nisab?T('Enter a gold or silver rate','সোনা বা রুপার দর দিন'):line(T('Net zakatable','যাকাতযোগ্য'),M(net))+line(T('Nisab','নিসাব'),M(nisab))+line(T('Zakat due (2.5%)','যাকাত (২.৫%)'),M(net>=nisab?Math.round(net/40):0))+`<small>${T('Applies to wealth held for one lunar year. Confirm details with a scholar.','এক চান্দ্র বছর থাকা সম্পদে প্রযোজ্য। আলেমের সাথে যাচাই করুন।')}</small>`}
+const V={
+home(){const t=today(),mo=x=>x.d.startsWith(t.slice(0,7)),yr=x=>fy(x.d)===fy(t),tot=ACC.reduce((s,k)=>s+bal(k),0),ex=spent(mo),days=ex?Math.max(0,Math.floor(tot/(ex/+t.slice(8)))):null;
+return`<div class="card hero"><small>${T('Total money now','এখন মোট টাকা')}</small><b>${M(tot)}</b><small>${days===null?T('Add expenses to see how long it lasts','খরচ লিখলে দেখাবে কতদিন চলবে'):T(`Lasts about ${days} days at this month’s pace`,`এ মাসের হারে প্রায় ${days} দিন চলবে`)}</small></div>
+<div class="card">${ACC.map(k=>line(k,M(bal(k)))).join('')}</div>
+<div class="card">${line(T('Income this month','এ মাসের আয়'),M(inc(mo)))}${line(T('Spent this month','এ মাসের খরচ'),M(ex))}${line(`FY ${fy(t)} ${T('income','আয়')}`,M(inc(yr)))}${line(`FY ${fy(t)} ${T('spent','খরচ')}`,M(spent(yr)))}</div>
+${Date.now()-new Date(D.last||0)>12096e5?`<div class="card">${T('Backup is due. Open More → Back up.','ব্যাকআপ নিন: আরও → ব্যাকআপ')}</div>`:''}`},
+add:()=>`${chips('t',['e','i','x'],v=>({e:T('Expense','খরচ'),i:T('Income','আয়'),x:T('Transfer','ট্রান্সফার')})[v])}
+<input data-f="a" inputmode="decimal" placeholder="৳ 0" value="${esc(F.a)}">
+${F.t==='x'?`<small>${T('From','থেকে')}</small>${chips('acc',ACC)}<small>${T('To','যেখানে')}</small>${chips('to',ACC)}`:`${chips('c',CAT[F.t].map((_,i)=>i),i=>CAT[F.t][i][+D.bn])}${chips('acc',ACC)}`}
+${F.t!=='i'&&FEE.includes(F.acc)?`<label><input type="checkbox" data-f="fee" ${F.fee?'checked':''}> ${T('Add cash-out fee','ক্যাশ-আউট ফি যোগ')} ${D.bp[F.acc]/100}%</label>`:''}
+<input type="date" data-f="d" value="${F.d||today()}"><input data-f="n" placeholder="${T('Note (optional)','নোট')}" value="${esc(F.n)}"><button class="go" data-do="save">${T('Save','সেভ করুন')}</button>`,
+log:()=>[...D.tx].sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).slice(0,300).map(x=>`<div class="card row"><span>${x.t==='x'?esc(x.acc+' → '+x.to):CAT[x.t][x.c]?.[+D.bn]}<br><small>${esc(x.d)}, ${esc(x.acc)} ${esc(x.n)}</small></span><span>${{i:'+',e:'−',x:''}[x.t]}${M(x.a)}${x.f?`<small> +${M(x.f)}</small>`:''}<br><button data-do="del" data-v="${+x.id}">${T('Delete','মুছুন')}</button></span></div>`).join('')||`<p>${T('No entries yet. Tap Add to record one.','কিছু নেই। যোগ চাপুন।')}</p>`,
+ai:()=>!key()?`<div class="card">${T('Add your Gemini API key under More to turn on AI.','AI চালু করতে “আরও” তে Gemini API key দিন।')}</div>`:`<h2>${T('Quick entry','দ্রুত এন্ট্রি')}</h2><input id="qe" placeholder="${T('fish 650 bkash yesterday','মাছ ৬৫০ বিকাশ গতকাল')}"><button class="go" data-do="parse">${T('Fill the form','ফর্ম পূরণ')}</button>
+<label>${T('Or photograph a receipt','অথবা রসিদের ছবি')}<input type="file" accept="image/*" id="pic"></label>
+<h2>${T('Ask','জিজ্ঞেস করুন')}</h2><div class="chips">${ASK.map((q,i)=>`<button data-do="ask" data-v="${i}">${q[+D.bn]}</button>`).join('')}</div><textarea id="q" placeholder="${T('Or type a question','অথবা প্রশ্ন লিখুন')}"></textarea>
+<label><input type="checkbox" id="web"> ${T('Search the web for current rules','ওয়েবে বর্তমান নিয়ম খুঁজুন')}</label><button class="go" data-do="ask">${T('Ask Gemini','জিজ্ঞেস করুন')}</button><div id="out" class="card"></div>
+<small>${T('Your totals, question, text or photo go to Google only when you tap. AI can be wrong; check before acting.','আপনি চাপলে তবেই হিসাব/ছবি Google-এ যায়। AI ভুল করতে পারে।')}</small>`,
+more:()=>`<button data-do="lang">${D.bn?'English':'বাংলা'}</button>
+<h2>Gemini</h2><div class="card"><input id="key" type="password" placeholder="API key (aistudio.google.com/apikey)" value="${esc(key())}"><button data-do="key">${T('Save key and find models','কী সেভ করুন')}</button><select id="model"><option>${esc(model())}</option></select></div>
+<h2>${T('Backup','ব্যাকআপ')}</h2><div class="card"><div class="chips"><button data-do="backup">${T('Back up (Drive)','ব্যাকআপ')}</button><button data-do="csv">CSV</button></div><label>${T('Restore a backup','ব্যাকআপ ফেরান')}<input type="file" id="res" accept=".txt,.json"></label></div>
+<h2>${T('Zakat','যাকাত')}</h2><div class="card">${[['v','Gold, vori','সোনা, ভরি'],['an','Gold, ana','সোনা, আনা'],['gr','Gold rate per vori','সোনার ভরির দর'],['sr','Silver rate per vori','রুপার ভরির দর'],['other','Other zakatable assets ৳','অন্যান্য সম্পদ'],['debt','Debts due ৳','দেনা']].map(([k,e,b])=>num(T(e,b),`data-z="${k}"`,D.z[k]||'')).join('')}<div id="zk">${zakat()}</div></div>
+<h2>${T('Opening balances','শুরুর ব্যালেন্স')}</h2><div class="card">${ACC.map(k=>num(k,`data-open="${k}"`,(D.open[k]||0)/100)).join('')}</div>
+<h2>${T('Fee rates %','ফি %')}</h2><div class="card">${FEE.map(k=>num(k,`data-bp="${k}"`,D.bp[k]/100)).join('')}</div>`};
+function render(){$('#m').innerHTML=V[tab]();$('#n').innerHTML=[['home','Home','হোম'],['log','Ledger','খাতা'],['add','＋ Add','＋ যোগ'],['ai','Ask AI','AI'],['more','More','আরও']].map(([k,e,b])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${T(e,b)}</button>`).join('')}
+async function api(path,body){const r=await fetch(API+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':key(),'Content-Type':'application/json'},body:body&&JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error?.message||r.status);return j}
+async function gem(sys,parts,extra){const j=await api(`models/${model()}:generateContent`,{systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts}],...extra}),c=j.candidates?.[0],text=c?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');if(!text)throw Error('No answer. Try again.');return{text,g:c.groundingMetadata}}
+async function findModels(){const j=await api('models?pageSize=1000'),v=n=>+(n.match(/gemini-([\d.]+)/)?.[1]||0),
+list=j.models.filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&/gemini.*flash/.test(m.name)&&!/lite|image|tts|live|audio|preview|exp|robot/.test(m.name)).map(m=>m.name.slice(7)).sort((a,b)=>v(b)-v(a));
+if(!list.length)throw Error('No Flash model found');localStorage.gm=list[0];$('#model').innerHTML=list.map(n=>`<option>${esc(n)}</option>`).join('');alert(T('Connected: ','সংযুক্ত: ')+list[0])}
+async function parse(parts){const {text}=await gem(`Extract one transaction. Today is ${today()}. Reply as a JSON object: {"t":"e" or "i","amount":number in BDT,"c":category index,"acc":one of ${ACC},"d":"YYYY-MM-DD","n":short note}. Expense categories: ${CAT.e.map((c,i)=>i+'='+c[0])}. Income categories: ${CAT.i.map((c,i)=>i+'='+c[0])}. Use amount 0 if unclear.`,parts,{generationConfig:{responseMimeType:'application/json'}});
+let j=JSON.parse(text);if(Array.isArray(j))j=j[0];const t=j.t==='i'?'i':'e';
+F={...blank(),t,a:j.amount>0?String(j.amount):'',c:CAT[t][j.c]?+j.c:0,acc:ACC.includes(j.acc)?j.acc:'Cash',d:/^\d{4}-\d\d-\d\d$/.test(j.d)?j.d:today(),n:String(j.n||'')};tab='add';render()}
+async function ask(i){const q=i===undefined?$('#q').value.trim():ASK[i][+D.bn];if(!q)return;const out=$('#out'),web=$('#web').checked||i==3;out.textContent=T('Thinking…','ভাবছে…');
+const since=new Date(Date.now()-15552e6).toLocaleDateString('en-CA'),by={};D.tx.filter(x=>x.d>=since).forEach(x=>{const m=x.d.slice(0,7),add=(k,v)=>v&&(by[m+' '+k]=(by[m+' '+k]||0)+v/100);if(x.t!=='x')add((x.t==='i'?'income ':'expense ')+CAT[x.t][x.c][0],x.a);add('fees',x.f)});
+const r=await gem(`You are a careful Bangladesh household finance assistant. Today is ${today()}. Use only the user's figures; never invent numbers; say what is missing. State assumptions and uncertainty, give the main argument against your advice, and be brief. For tax, fee or legal rules, cite the source and its date, or say it is unverified. Plain text, in ${D.bn?'Bangla':'English'}.`,[{text:JSON.stringify({balancesBDT:Object.fromEntries(ACC.map(k=>[k,bal(k)/100])),last6Months:by})+'\nQuestion: '+q}],web?{tools:[{google_search:{}}]}:{});
+out.textContent=r.text;(r.g?.groundingChunks||[]).forEach(c=>{if(c.web?.uri?.startsWith('https://')){const a=document.createElement('a');a.href=c.web.uri;a.target='_blank';a.rel='noopener';a.textContent=c.web.title||'Source';out.append(document.createElement('br'),a)}});
+const s=r.g?.searchEntryPoint?.renderedContent;if(s){const d=document.createElement('div');d.attachShadow({mode:'open'}).innerHTML=s;out.append(d)}}
+async function give(name,text){const f=new File([text],name,{type:'text/plain'});try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e.name==='AbortError')return false}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();return true}
+const DO={
+async save(){const a=P(F.a);if(!a)return alert(T('Enter an amount','টাকার পরিমাণ দিন'));if(F.t==='x'&&F.acc===F.to)return alert(T('Pick two different accounts','দুটি আলাদা অ্যাকাউন্ট বাছুন'));
+D.tx.push({id:Date.now(),t:F.t,a,c:+F.c,acc:F.acc,to:F.to,f:F.fee&&F.t!=='i'&&FEE.includes(F.acc)?Math.round(a*D.bp[F.acc]/10000):0,d:F.d||today(),n:F.n});F=blank();await save();tab='home';render()},
+async del(v){if(confirm(T('Delete this entry?','মুছবেন?'))){D.tx=D.tx.filter(x=>x.id!=v);await save();render()}},
+lang(){D.bn=!D.bn;save();render()},
+async key(){localStorage.gk=$('#key').value.trim();await findModels()},
+parse(){const s=$('#qe').value.trim();if(s)return parse([{text:s}])},
+ask,
+async backup(){if(await give(`MAKs_Finances_Backup_${today()}.txt`,JSON.stringify(D))){D.last=new Date().toISOString();await save()}},
+csv(){give(`MAK_ledger_${today()}.csv`,'\uFEFF'+[['date','type','category','account','to','amount','fee','fiscal_year','note'],...D.tx.map(x=>[x.d,{e:'expense',i:'income',x:'transfer'}[x.t],x.t==='x'?'':CAT[x.t][x.c][0],x.acc,x.t==='x'?x.to:'',x.a/100,x.f/100,fy(x.d),x.n])].map(r=>r.map(v=>`"${String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')}"`).join(',')).join('\n'))}};
+const fail=e=>{alert(e.message||e);const o=$('#out');if(o)o.textContent=''};
+document.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.tab){tab=d.tab;return render()}if(d.k){F[d.k]=d.k==='c'?+d.v:d.v;if(d.k==='t')F.c=0;return render()}
+if(d.do){b.disabled=true;try{await DO[d.do](d.v)}catch(x){fail(x)}b.disabled=false}};
+document.oninput=e=>{const x=e.target;if(x.dataset.f)F[x.dataset.f]=x.type==='checkbox'?x.checked:x.value};
+document.onchange=async e=>{const x=e.target,d=x.dataset;try{
+if(d.open){D.open[d.open]=P(x.value);await save()}
+if(d.bp){D.bp[d.bp]=P(x.value);await save()}
+if(d.z){D.z[d.z]=x.value.trim();await save();$('#zk').innerHTML=zakat()}
+if(x.id==='model')localStorage.gm=x.value;
+if(x.id==='pic'&&x.files[0]){const f=x.files[0],url=await new Promise(r=>{const fr=new FileReader;fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});x.disabled=true;await parse([{inlineData:{mimeType:f.type,data:url.split(',')[1]}}])}
+if(x.id==='res'&&x.files[0]){const j=JSON.parse(await x.files[0].text());
+const ok=Array.isArray(j.tx)&&j.tx.every(t=>Number.isSafeInteger(t.id)&&Number.isSafeInteger(t.a)&&Number.isSafeInteger(t.f)&&/^\d{4}-\d\d-\d\d$/.test(t.d)&&ACC.includes(t.acc)&&(t.t==='x'?ACC.includes(t.to):CAT[t.t]?.[t.c]));
+if(!ok)throw Error('Not a valid backup file');if(confirm(`Replace everything with ${j.tx.length} entries?`)){D={...D,...j};await save();render()}}
+}catch(err){x.disabled=false;fail(err)}};
+const q=indexedDB.open('mak',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');
+q.onsuccess=async()=>{db=q.result;D={...D,...await idb('readonly',s=>s.get('d'))};navigator.storage?.persist?.();render()};
+q.onerror=()=>alert('Storage is unavailable. Open in Chrome, not in private mode.');
+navigator.serviceWorker?.register('sw.js');
+</script></body></html>
