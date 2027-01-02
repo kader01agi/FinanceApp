@@ -1,0 +1,185 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MAK's Finances</title><meta name="theme-color" content="#0b6b5d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f3;--card:#fff;--ink:#17272a;--mute:#5b6b6d;--teal:#0b6b5d;--line:#d9e0dd;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1819;--card:#182426;--ink:#e6eeec;--mute:#9db0ae;--teal:#17826f;--line:#2a3b3d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hind Siliguri',system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 110px}
+h2{font-size:1.1rem;margin:20px 0 8px}a{color:inherit}small{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.hero{background:#0b6b5d;color:#fff;border:0}.hero b{font-size:2.3rem;display:block}.hero small{color:#d5efe9}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.grid button{padding:8px 4px;font-size:.9rem;line-height:1.3}
+.six{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.six button{padding:6px 0}.wide{display:block;width:100%;border:0;background:none;padding:6px 0;text-align:left}.bar{height:8px;border-radius:4px;background:var(--line)}.bar i{display:block;height:8px;border-radius:4px;background:var(--teal)}.scroll{overflow-x:auto}td,th{padding:4px 6px;text-align:right;white-space:nowrap}td:first-child{text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:46px}
+input,textarea,select{width:100%;margin:4px 0}input[type=checkbox]{width:auto;min-height:0}
+button.on,.go{background:var(--teal);color:#fff;border-color:var(--teal)}.go{width:100%;font-weight:700;margin-top:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;padding:8px 2px}
+#out{white-space:pre-wrap;overflow-wrap:anywhere}#out:empty{display:none}
+</style></head><body><main id="m"></main><nav id="n"></nav>
+<script>
+const ACC=['Cash','Bank','bKash','Nagad','Rocket'],FEE=['bKash','Nagad','Rocket'],
+ASK=[['Am I overspending?','বেশি খরচ হচ্ছে কি?'],['3 costs to cut','কোন ৩টি খরচ কমাব?'],['Is my emergency fund enough?','জরুরি ফান্ড কি যথেষ্ট?'],['Latest tax rebate rules','সর্বশেষ কর রেয়াত নিয়ম']],
+API='https://generativelanguage.googleapis.com/v1beta/';
+const TREE={e:`🥬|Bazar|কাঁচা বাজার|Vegetables:সবজি,Leafy greens:শাক,Fish:মাছ,Meat:মাংস,Chicken:মুরগি,Eggs:ডিম,Fruits:ফল,Spices:মসলা,Dried fish:শুঁটকি
+🛒|Groceries|মুদি|Rice:চাল,Flour:আটা-ময়দা,Lentils:ডাল,Cooking oil:তেল,Sugar & salt:চিনি-লবণ,Milk:দুধ,Tea & coffee:চা-কফি,Biscuits & snacks:নাস্তা,Baby food:শিশুখাদ্য
+🍽️|Eating out|বাইরে খাওয়া|Restaurant:রেস্তোরাঁ,Tea stall:চায়ের দোকান,Sweets:মিষ্টি,Delivery:ডেলিভারি,Work lunch:দুপুরের খাবার
+🏠|Housing|বাসা|Rent:ভাড়া,Service charge:সার্ভিস চার্জ,Repair:মেরামত,Furniture:আসবাব,Appliances:যন্ত্রপাতি,Kitchenware:বাসনপত্র,Construction:নির্মাণ,Land tax:খাজনা
+💡|Utilities|বিল|Electricity:বিদ্যুৎ,Gas:গ্যাস,Water:পানি,Internet:ইন্টারনেট,Mobile recharge:রিচার্জ,Cable TV:ডিশ,IPS & generator:আইপিএস,Waste:ময়লা
+🛺|Transport|যাতায়াত|Rickshaw:রিকশা,CNG & auto:সিএনজি-অটো,Bus:বাস,Train:ট্রেন,Ride share:রাইড,Launch & air:লঞ্চ-বিমান,Fuel:জ্বালানি,Servicing:সার্ভিসিং,Toll & parking:টোল
+💊|Health|স্বাস্থ্য|Medicine:ওষুধ,Doctor fee:ডাক্তার ফি,Tests:পরীক্ষা,Hospital:হাসপাতাল,Dental:দাঁত,Eye care:চোখ,Vaccine:টিকা,Devices:চিকিৎসা যন্ত্র
+🎓|Education|শিক্ষা|School fee:স্কুল ফি,Coaching:কোচিং,Private tutor:গৃহশিক্ষক,Books:বই,Stationery:খাতা-কলম,Exam fee:পরীক্ষার ফি,Uniform:ইউনিফর্ম,Courses:কোর্স
+🧹|Household help|গৃহকর্মী|Maid / Bua:বুয়া,Cook:বাবুর্চি,Driver:ড্রাইভার,Guard:দারোয়ান,Laundry:লন্ড্রি,Cleaning supplies:পরিষ্কার সামগ্রী
+👕|Clothing|পোশাক|Men:পুরুষ,Women:নারী,Children:শিশু,Shoes:জুতা,Tailor:দর্জি,Accessories:অনুষঙ্গ
+🧴|Personal care|ব্যক্তিগত যত্ন|Salon:সেলুন,Toiletries:প্রসাধন সামগ্রী,Cosmetics:কসমেটিকস,Fitness:ব্যায়াম
+👶|Family care|পরিবারের যত্ন|Diapers:ডায়াপার,Toys:খেলনা,Pocket money:হাতখরচ,Daycare:ডে-কেয়ার,Parent care:বাবা-মা,Spouse:স্বামী-স্ত্রী
+🎉|Festivals|উৎসব|Eid-ul-Fitr:ঈদুল ফিতর,Qurbani:কোরবানি,Salami:সালামি,Puja:পূজা,Pohela Boishakh:পহেলা বৈশাখ,Winter & picnic:শীত-পিকনিক
+🎁|Gifts & social|উপহার ও সামাজিকতা|Gift:উপহার,Wedding:বিয়ে,Invitation:দাওয়াত,Guests:মেহমান,Relative support:আত্মীয় সহায়তা
+🤲|Giving|দান|Zakat:যাকাত,Fitrah:ফিতরা,Sadaqah:সাদাকাহ,Mosque:মসজিদ,Madrasa & orphans:মাদ্রাসা-এতিম
+🎬|Leisure|বিনোদন|Travel:ভ্রমণ,Outing:ঘোরাঘুরি,Subscriptions:সাবস্ক্রিপশন,Hobbies:শখ,Sports:খেলাধুলা
+📱|Technology|প্রযুক্তি|Phone:ফোন,Computer:কম্পিউটার,Gadgets:গ্যাজেট,Device repair:মেরামত,Software:সফটওয়্যার
+💼|Work costs|পেশাগত খরচ|Staff salary:কর্মচারী বেতন,Chamber rent:চেম্বার ভাড়া,Supplies:সরঞ্জাম,Equipment:যন্ত্র,License fees:লাইসেন্স,Marketing:প্রচার,Training:প্রশিক্ষণ
+🌾|Farming|কৃষি খরচ|Seeds:বীজ,Fertilizer:সার,Pesticide:কীটনাশক,Irrigation:সেচ,Labour:শ্রমিক,Livestock feed:গো-খাদ্য
+🏦|Bank & tax|ব্যাংক ও কর|Bank charges:ব্যাংক চার্জ,Income tax:আয়কর,Loan EMI:ঋণের কিস্তি,Insurance:বীমা,Fines:জরিমানা,Legal:আইনি
+🐖|Savings|সঞ্চয় ও কিস্তি|DPS:ডিপিএস,FDR:এফডিআর,Sanchayapatra:সঞ্চয়পত্র,Samity:সমিতি,Shares:শেয়ার,Land / flat:জমি-ফ্ল্যাট,Provident fund:প্রভিডেন্ট ফান্ড
+📦|Other|অন্যান্য|Miscellaneous:বিবিধ,Lost money:হারানো`,
+i:`💼|Job|চাকরি|Basic:মূল বেতন,House allowance:বাড়িভাড়া ভাতা,Medical:চিকিৎসা ভাতা,Conveyance:যাতায়াত ভাতা,Festival bonus:উৎসব ভাতা,Overtime:ওভারটাইম,Pension:পেনশন
+🩺|Practice|পেশা ও চেম্বার|Consultation:পরামর্শ ফি,Procedure:প্রসিডিউর,Clinic:ক্লিনিক,Consultancy:কনসালটেন্সি,Tuition:টিউশন
+🏪|Business|ব্যবসা|Sales:বিক্রয়,Service:সেবা,Commission:কমিশন,Partnership:অংশীদারি
+🌾|Agriculture|কৃষি আয়|Crops:ফসল,Fish farming:মাছ চাষ,Livestock:পশুপালন,Poultry:পোল্ট্রি,Land lease:জমি লিজ
+🌍|Freelance & remittance|ফ্রিল্যান্স ও রেমিট্যান্স|Freelance:ফ্রিল্যান্স,IT export:আইটি রপ্তানি,Remittance:রেমিট্যান্স,Incentive:প্রণোদনা
+🏘️|Property|সম্পত্তি|House rent:বাড়ি ভাড়া,Shop rent:দোকান ভাড়া,Property sale:সম্পত্তি বিক্রয়
+📈|Investments|বিনিয়োগ আয়|Bank profit:ব্যাংক মুনাফা,Sanchayapatra profit:সঞ্চয়পত্র মুনাফা,Dividend:লভ্যাংশ,Maturity:মেয়াদপূর্তি,Capital gain:মূলধনী লাভ
+🎁|Other income|অন্যান্য আয়|Gift:উপহার,Refund:ফেরত,Prize:পুরস্কার,Miscellaneous:বিবিধ`};
+const CAT={};for(const t in TREE)CAT[t]=TREE[t].split('\n').map(l=>{const[ic,e,b,s]=l.split('|');return{ic,e,b,s:s.split(',').map(x=>x.split(':'))}});
+const OLD={e:['Bazar','Bazar','Groceries','Transport','Housing>Rent','Utilities','Household help>Maid / Bua','Education','Health>Medicine','Eating out','Utilities>Mobile recharge','Gifts & social','Giving>Sadaqah'],i:['Job','Practice','Business','Property>House rent','Agriculture','Freelance & remittance>Remittance']},
+mig=()=>D.tx.forEach(x=>{if(typeof x.c!=='number')return;if(x.t==='e'&&x.c===1)x.item='Fish/Meat';x.c=x.t==='x'?'':OLD[x.t][x.c]||''}),
+label=(t,c)=>{const[p,s]=String(c||'').split('>'),g=CAT[t]?.find(x=>x.e===p),q=g?.s.find(x=>x[0]===s);return g?`${g.ic} ${D.bn?g.b:g.e}${q?' › '+q[+D.bn]:''}`:String(c||'').replace(/[<>&"]/g,'')},
+saved=f=>D.tx.filter(x=>x.t==='e'&&String(x.c).startsWith('Savings')&&f(x)).reduce((s,x)=>s+x.a,0);
+let D={tx:[],open:{},bp:{bKash:185,Nagad:125,Rocket:167},bn:false,z:{},last:''},db,tab='home',F=blank();
+const $=s=>document.querySelector(s),today=()=>new Date().toLocaleDateString('en-CA'),T=(e,b)=>D.bn?b:e,
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+en=s=>String(s).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),
+P=s=>{const m=en(s).replace(/[,\s৳]/g,'').match(/^(\d*)(?:\.(\d{0,2}))?/);return +m[1]*100+ +(m[2]||'').padEnd(2,'0')},
+M=p=>'৳'+(p/100).toLocaleString(D.bn?'bn-BD':'en-IN',{maximumFractionDigits:2}),
+fy=d=>{const y=+d.slice(0,4)-(+d.slice(5,7)<7);return y+'-'+(y+1)},
+key=()=>localStorage.gk||'',model=()=>localStorage.gm||'gemini-3.6-flash';
+function blank(){return{t:'e',a:'',p:'',s:'',item:'',acc:'Cash',to:'bKash',fee:false,d:'',n:''}}
+const bal=(k,u='9')=>D.tx.reduce((s,x)=>x.d>u?s:s+(x.acc===k?(x.t==='i'?x.a:-x.a-x.f):0)+(x.t==='x'&&x.to===k?x.a:0),D.open[k]||0),
+inc=f=>D.tx.filter(x=>x.t==='i'&&f(x)).reduce((s,x)=>s+x.a,0),
+spent=f=>D.tx.filter(f).reduce((s,x)=>s+x.f+(x.t==='e'&&!String(x.c).startsWith('Savings')?x.a:0),0);
+const idb=(m,f)=>new Promise((ok,no)=>{const t=db.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onabort=()=>no(t.error)});
+const save=()=>idb('readwrite',s=>s.put(D,'d')).catch(e=>alert('Not saved: '+e));
+const chips=(k,list,label=v=>v)=>`<div class="chips">${list.map(v=>`<button data-k="${k}" data-v="${v}" class="${F[k]==v?'on':''}">${label(v)}</button>`).join('')}</div>`;
+const line=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+const num=(label,attr,val)=>`<label>${label}<input inputmode="decimal" ${attr} value="${esc(val)}"></label>`;
+let sel=today().slice(0,7),view='m',cat='';
+const pad=n=>String(n).padStart(2,'0'),
+mname=(m,o={month:'long',year:'numeric'})=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString(D.bn?'bn-BD':'en-GB',o),
+hijri=m=>{const f=new Intl.DateTimeFormat((D.bn?'bn':'en')+'-u-ca-islamic-umalqura',{month:'long',year:'numeric'}),y=+m.slice(0,4),n=+m.slice(5)-1;return[...new Set([f.format(new Date(y,n,1)),f.format(new Date(y,n+1,0))])].join(' – ')},
+par=x=>String(x.c).split('>')[0],
+sums=l=>{let i=0,e=0,v=0;l.forEach(x=>{e+=x.f;if(x.t==='i')i+=x.a;else if(x.t==='e'){if(par(x)==='Savings')v+=x.a;else e+=x.a}});return{i,e,v}},
+byCat=l=>{const o={};l.forEach(x=>{if(x.t==='e'&&par(x)!=='Savings')o[par(x)]=(o[par(x)]||0)+x.a;if(x.f)o.Fees=(o.Fees||0)+x.f});return o},
+chg=(a,b)=>b?(a>=b?'▲':'▼')+Math.abs(Math.round((a-b)*100/b))+'%':'–',
+bar=(v,max)=>`<div class="bar"><i style="width:${max?v*100/max:0}%"></i></div>`,
+years=()=>{const t=+today().slice(0,4),[a,b]=D.tx.reduce(([a,b],x)=>{const y=+x.d.slice(0,4);return[Math.min(a,y),Math.max(b,y)]},[t,t]);return[...Array(b-a+1)].map((_,i)=>a+i)};
+function zakat(){const z=D.z,gold=Math.round(((+en(z.v||0))+(+en(z.an||0))/16)*P(z.gr||0)),net=ACC.reduce((s,k)=>s+bal(k),0)+gold+P(z.other||0)-P(z.debt||0),nisab=z.sr?Math.round(52.5*P(z.sr)):Math.round(7.5*P(z.gr||0));
+return !nisab?T('Enter a gold or silver rate','সোনা বা রুপার দর দিন'):line(T('Net zakatable','যাকাতযোগ্য'),M(net))+line(T('Nisab','নিসাব'),M(nisab))+line(T('Zakat due (2.5%)','যাকাত (২.৫%)'),M(net>=nisab?Math.round(net/40):0))+`<small>${T('Applies to wealth held for one lunar year. Confirm details with a scholar.','এক চান্দ্র বছর থাকা সম্পদে প্রযোজ্য। আলেমের সাথে যাচাই করুন।')}</small>`}
+const V={
+home(){const t=today(),mo=x=>x.d.startsWith(t.slice(0,7)),yr=x=>fy(x.d)===fy(t),tot=ACC.reduce((s,k)=>s+bal(k),0),ex=spent(mo),days=ex?Math.max(0,Math.floor(tot/(ex/+t.slice(8)))):null;
+return`<div class="card hero"><small>${T('Total money now','এখন মোট টাকা')}</small><b>${M(tot)}</b><small>${days===null?T('Add expenses to see how long it lasts','খরচ লিখলে দেখাবে কতদিন চলবে'):T(`Lasts about ${days} days at this month’s pace`,`এ মাসের হারে প্রায় ${days} দিন চলবে`)}</small></div>
+<div class="card">${ACC.map(k=>line(k,M(bal(k)))).join('')}</div>
+<div class="card">${line(T('Income this month','এ মাসের আয়'),M(inc(mo)))}${line(T('Spent this month','এ মাসের খরচ'),M(ex))}${line(T('Saved this month','এ মাসের সঞ্চয়'),M(saved(mo)))}${line(`FY ${fy(t)} ${T('income','আয়')}`,M(inc(yr)))}${line(`FY ${fy(t)} ${T('spent','খরচ')}`,M(spent(yr)))}</div>
+${Date.now()-new Date(D.last||0)>12096e5?`<div class="card">${T('Backup is due. Open More → Back up.','ব্যাকআপ নিন: আরও → ব্যাকআপ')}</div>`:''}`},
+add(){const L=+D.bn,nm=p=>L?p.b:p.e;let o=chips('t',['e','i','x'],v=>({e:T('Expense','খরচ'),i:T('Income','আয়'),x:T('Transfer','ট্রান্সফার')})[v])+`<input data-f="a" inputmode="decimal" placeholder="৳ 0" value="${esc(F.a)}">`;
+if(F.t==='x')o+=`<small>${T('From','থেকে')}</small>${chips('acc',ACC)}<small>${T('To','যেখানে')}</small>${chips('to',ACC)}`;
+else{const g=CAT[F.t].find(p=>p.e===F.p);
+if(g){const c=F.p+(F.s?'>'+F.s:''),items=[...new Set(D.tx.filter(x=>x.item&&x.t===F.t&&x.c===c).reverse().map(x=>x.item))].slice(0,8);
+o+=`<div class="chips"><button class="on" data-do="up">${g.ic} ${nm(g)} ✕</button></div>${chips('s',g.s.map(s=>s[0]),v=>g.s.find(s=>s[0]===v)[L])}<input data-f="item" placeholder="${T('Specific item, e.g. Hilsa 1 kg','নির্দিষ্ট আইটেম, যেমন: ইলিশ ১ কেজি')}" value="${esc(F.item)}"><div class="chips">${items.map(v=>`<button data-do="item" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`}
+else{const k={};D.tx.forEach(x=>{if(x.t===F.t&&x.c)k[x.c]=(k[x.c]||0)+1});const top=Object.keys(k).sort((a,b)=>k[b]-k[a]).slice(0,5);
+o+=(top.length?`<small>${T('Used often','বেশি ব্যবহৃত')}</small><div class="chips">${top.map(c=>`<button data-do="quick" data-v="${esc(c)}">${label(F.t,c)}</button>`).join('')}</div>`:'')+`<div class="grid">${CAT[F.t].map(p=>`<button data-do="parent" data-v="${esc(p.e)}">${p.ic}<br>${nm(p)}</button>`).join('')}</div>`}
+o+=chips('acc',ACC)}
+return o+(F.t!=='i'&&FEE.includes(F.acc)?`<label><input type="checkbox" data-f="fee" ${F.fee?'checked':''}> ${T('Add cash-out fee','ক্যাশ-আউট ফি যোগ')} ${D.bp[F.acc]/100}%</label>`:'')+`<input type="date" data-f="d" value="${F.d||today()}"><input data-f="n" placeholder="${T('Note (optional)','নোট')}" value="${esc(F.n)}"><button class="go" data-do="save">${T('Save','সেভ করুন')}</button>`},
+list:()=>D.tx.filter(x=>x.d.startsWith(sel)).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).map(x=>`<div class="card row"><span>${x.t==='x'?esc(x.acc+' → '+x.to):label(x.t,x.c)}${x.item?`<br><b>${esc(x.item)}</b>`:''}<br><small>${esc(x.d)}, ${esc(x.acc)} ${esc(x.n)}</small></span><span>${{i:'+',e:'−',x:''}[x.t]}${M(x.a)}${x.f?`<small> +${M(x.f)}</small>`:''}<br><button data-do="del" data-v="${+x.id}">${T('Delete','মুছুন')}</button></span></div>`).join('')||`<p>${T('No entries yet. Tap Add to record one.','কিছু নেই। যোগ চাপুন।')}</p>`,
+log(){const mm=sel.slice(5),y=sel.slice(0,4),cur=today().slice(0,7),of=m=>D.tx.filter(x=>x.d.startsWith(m)),tot=u=>ACC.reduce((s,k)=>s+bal(k,u),0),
+btn=(a,v,on,n)=>`<button data-do="${a}" data-v="${v}" class="${on?'on':''}">${n}</button>`;
+let o=`<div class="chips">${years().map(v=>btn('yr',v,v==y,v)).join('')}</div><div class="six">${[...Array(12)].map((_,i)=>{const v=pad(i+1);return btn('mon',v,v===mm,mname('2000-'+v,{month:'short'}))}).join('')}</div><div class="chips">${btn('view','m',view==='m',T('This month','এই মাস'))}${btn('view','a',view==='a',T('Across years','বছরভিত্তিক তুলনা'))}${btn('view','y',view==='y',T('Whole year','পুরো বছর'))}</div>`;
+if(view==='m'){const l=of(sel),s=sums(l),k=byCat(l),max=Math.max(0,...Object.values(k)),p=new Date(+y,+mm-2,1).toLocaleDateString('en-CA').slice(0,7),ly=(y-1)+'-'+mm;
+o+=`<div class="card"><b>${mname(sel)}</b><br><small>${hijri(sel)}</small>${line(T('Income','আয়'),M(s.i))}${line(T('Spent','খরচ'),M(s.e))}${line(T('Saved','সঞ্চয়'),M(s.v))}${line(T('Left over','উদ্বৃত্ত'),M(s.i-s.e-s.v))}${line(T('Money at start','মাসের শুরুতে টাকা'),M(tot(sel+'-00')))}${line(T('Money at end','মাসের শেষে টাকা'),M(tot(sel+'-31')))}<small>${T('Spending change from','খরচের পরিবর্তন')} ${mname(p)}: ${chg(s.e,sums(of(p)).e)}; ${mname(ly)}: ${chg(s.e,sums(of(ly)).e)}</small></div>`;
+o+=Object.entries(k).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{let d='';if(cat===c){const g={};l.filter(x=>x.t==='e'&&par(x)===c).forEach(x=>{const n=(label('e',x.c).split(' › ')[1]||T('General','সাধারণ'))+(x.item?': '+x.item:'');g[n]=(g[n]||0)+x.a});d=Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([n,a])=>line(esc(n),M(a))).join('')}
+return`<div class="card"><button class="wide" data-do="cat" data-v="${esc(c)}">${line(label('e',c),M(v))}${bar(v,max)}</button>${d}</div>`}).join('')+V.list()}
+else if(view==='a'){const ys=years().filter(v=>of(v+'-'+mm).length),full=ys.filter(v=>v+'-'+mm<cur),past=D.tx.filter(x=>x.d.slice(0,7)<cur),n=new Set(past.map(x=>x.d.slice(0,7))).size,max=Math.max(0,...ys.map(v=>sums(of(v+'-'+mm)).e)),cm=ys.map(v=>byCat(of(v+'-'+mm))),tc=c=>cm.reduce((s,m)=>s+(m[c]||0),0);
+o+=`<div class="card"><b>${mname(sel,{month:'long'})}: ${T('spending by year','বছরভিত্তিক খরচ')}</b>${ys.map(v=>{const m=v+'-'+mm,s=sums(of(m));return`<button class="wide" data-do="go" data-v="${m}">${line(v+(m===cur?T(' (so far)',' (এ পর্যন্ত)'):''),M(s.e))}${bar(s.e,max)}<small>${T('Income','আয়')} ${M(s.i)}, ${T('saved','সঞ্চয়')} ${M(s.v)}, ${hijri(m)}</small></button>`}).join('')||`<p>${T('No entries for this month yet.','এই মাসে কোনো এন্ট্রি নেই।')}</p>`}<small>${T('Eid and Ramadan move about 11 days earlier each year. Check the Hijri month before comparing.','ঈদ ও রমজান প্রতি বছর প্রায় ১১ দিন এগিয়ে আসে। তুলনার আগে হিজরি মাস দেখুন।')}</small></div>`;
+if(ys.length)o+=`<div class="card scroll"><table><tr><th></th>${ys.map(v=>`<th>${v}</th>`).join('')}</tr>${[...new Set(cm.flatMap(m=>Object.keys(m)))].sort((a,b)=>tc(b)-tc(a)).map(c=>`<tr><td>${label('e',c)}</td>${cm.map(m=>`<td>${M(m[c]||0)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+if(full.length<2)o+=`<div class="card">${T('A pattern needs this month from at least 2 completed years.','প্যাটার্ন বুঝতে অন্তত ২ বছরের পূর্ণ মাস লাগবে।')}</div>`;
+else{const here=past.filter(x=>x.d.slice(5,7)===mm),all=byCat(past),h=byCat(here),a=Math.round(sums(here).e/full.length),u=Math.round(sums(past).e/n);
+o+=`<div class="card">${line(T('Average for this month','এই মাসের গড়'),M(a))}${line(T('Your average month','সব মাসের গড়'),M(u))}<b>${chg(a,u)}</b><br><small>${T('Higher than usual (this month / usual)','স্বাভাবিকের চেয়ে বেশি (এই মাস / গড়)')}</small>${Object.keys(h).map(c=>[c,Math.round(h[c]/full.length),Math.round(all[c]/n)]).filter(r=>r[1]>r[2]*1.25).sort((p,q)=>(q[1]-q[2])-(p[1]-p[2])).map(([c,p,q])=>line(label('e',c),M(p)+' / '+M(q))).join('')}</div>`}
+o+=`<button class="go" data-do="why">${T('Ask Gemini to explain','Gemini-র ব্যাখ্যা নিন')}</button>`}
+else{const rows=[...Array(12)].map((_,i)=>{const m=y+'-'+pad(i+1);return[m,sums(of(m))]}),max=Math.max(0,...rows.map(r=>r[1].e)),s=sums(of(y));
+o+=`<div class="card"><b>${y}</b>${line(T('Income','আয়'),M(s.i))}${line(T('Spent','খরচ'),M(s.e))}${line(T('Saved','সঞ্চয়'),M(s.v))}</div><div class="card">${rows.map(([m,r])=>`<button class="wide" data-do="go" data-v="${m}">${line(mname(m,{month:'long'}),M(r.e))}${bar(r.e,max)}</button>`).join('')}</div>`}
+return o},
+ai:()=>!key()?`<div class="card">${T('Add your Gemini API key under More to turn on AI.','AI চালু করতে “আরও” তে Gemini API key দিন।')}</div>`:`<h2>${T('Quick entry','দ্রুত এন্ট্রি')}</h2><input id="qe" placeholder="${T('fish 650 bkash yesterday','মাছ ৬৫০ বিকাশ গতকাল')}"><button class="go" data-do="parse">${T('Fill the form','ফর্ম পূরণ')}</button>
+<label>${T('Or photograph a receipt','অথবা রসিদের ছবি')}<input type="file" accept="image/*" id="pic"></label>
+<h2>${T('Ask','জিজ্ঞেস করুন')}</h2><div class="chips">${ASK.map((q,i)=>`<button data-do="ask" data-v="${i}">${q[+D.bn]}</button>`).join('')}</div><textarea id="q" placeholder="${T('Or type a question','অথবা প্রশ্ন লিখুন')}"></textarea>
+<label><input type="checkbox" id="web"> ${T('Search the web for current rules','ওয়েবে বর্তমান নিয়ম খুঁজুন')}</label><button class="go" data-do="ask">${T('Ask Gemini','জিজ্ঞেস করুন')}</button><div id="out" class="card"></div>
+<small>${T('Your totals, question, text or photo go to Google only when you tap. AI can be wrong; check before acting.','আপনি চাপলে তবেই হিসাব/ছবি Google-এ যায়। AI ভুল করতে পারে।')}</small>`,
+more:()=>`<button data-do="lang">${D.bn?'English':'বাংলা'}</button>
+<h2>Gemini</h2><div class="card"><input id="key" type="password" placeholder="API key (aistudio.google.com/apikey)" value="${esc(key())}"><button data-do="key">${T('Save key and find models','কী সেভ করুন')}</button><select id="model"><option>${esc(model())}</option></select></div>
+<h2>${T('Backup','ব্যাকআপ')}</h2><div class="card"><div class="chips"><button data-do="backup">${T('Back up (Drive)','ব্যাকআপ')}</button><button data-do="csv">CSV</button></div><label>${T('Restore a backup','ব্যাকআপ ফেরান')}<input type="file" id="res" accept=".txt,.json"></label></div>
+<h2>${T('Zakat','যাকাত')}</h2><div class="card">${[['v','Gold, vori','সোনা, ভরি'],['an','Gold, ana','সোনা, আনা'],['gr','Gold rate per vori','সোনার ভরির দর'],['sr','Silver rate per vori','রুপার ভরির দর'],['other','Other zakatable assets ৳','অন্যান্য সম্পদ'],['debt','Debts due ৳','দেনা']].map(([k,e,b])=>num(T(e,b),`data-z="${k}"`,D.z[k]||'')).join('')}<div id="zk">${zakat()}</div></div>
+<h2>${T('Opening balances','শুরুর ব্যালেন্স')}</h2><div class="card">${ACC.map(k=>num(k,`data-open="${k}"`,(D.open[k]||0)/100)).join('')}</div>
+<h2>${T('Fee rates %','ফি %')}</h2><div class="card">${FEE.map(k=>num(k,`data-bp="${k}"`,D.bp[k]/100)).join('')}</div>`};
+function render(){$('#m').innerHTML=V[tab]();$('#n').innerHTML=[['home','Home','হোম'],['log','Months','মাস'],['add','＋ Add','＋ যোগ'],['ai','Ask AI','AI'],['more','More','আরও']].map(([k,e,b])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${T(e,b)}</button>`).join('')}
+async function api(path,body){const r=await fetch(API+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':key(),'Content-Type':'application/json'},body:body&&JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error?.message||r.status);return j}
+async function gem(sys,parts,extra){const j=await api(`models/${model()}:generateContent`,{systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts}],...extra}),c=j.candidates?.[0],text=c?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');if(!text)throw Error('No answer. Try again.');return{text,g:c.groundingMetadata}}
+async function findModels(){const j=await api('models?pageSize=1000'),v=n=>+(n.match(/gemini-([\d.]+)/)?.[1]||0),
+list=j.models.filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&/gemini.*flash/.test(m.name)&&!/lite|image|tts|live|audio|preview|exp|robot/.test(m.name)).map(m=>m.name.slice(7)).sort((a,b)=>v(b)-v(a));
+if(!list.length)throw Error('No Flash model found');localStorage.gm=list[0];$('#model').innerHTML=list.map(n=>`<option>${esc(n)}</option>`).join('');alert(T('Connected: ','সংযুক্ত: ')+list[0])}
+async function parse(parts){const{text}=await gem(`Extract one transaction. Today is ${today()}. Reply as a JSON object: {"t":"e" or "i","amount":number in BDT,"p":parent category,"s":subcategory,"item":specific item,"acc":one of ${ACC},"d":"YYYY-MM-DD","n":short note}. Copy p and s exactly from these lists. Expense: ${CAT.e.map(p=>p.e+': '+p.s.map(s=>s[0])).join('; ')}. Income: ${CAT.i.map(p=>p.e+': '+p.s.map(s=>s[0])).join('; ')}. Use amount 0 and empty strings if unclear.`,parts,{generationConfig:{responseMimeType:'application/json'}});
+let j=JSON.parse(text);if(Array.isArray(j))j=j[0];const t=j.t==='i'?'i':'e',g=CAT[t].find(p=>p.e===j.p);
+F={...blank(),t,a:j.amount>0?String(j.amount):'',p:g?g.e:'',s:g?.s.some(s=>s[0]===j.s)?j.s:'',item:String(j.item||''),acc:ACC.includes(j.acc)?j.acc:'Cash',d:/^\d{4}-\d\d-\d\d$/.test(j.d)?j.d:today(),n:String(j.n||'')};tab='add';render()}
+async function ask(i){const q=i===undefined?$('#q').value.trim():ASK[i][+D.bn];if(!q)return;const out=$('#out'),web=$('#web').checked||i==3;out.textContent=T('Thinking…','ভাবছে…');
+const by={};D.tx.forEach(x=>{const m=x.d.slice(0,7),add=(k,v)=>v&&(by[m+' '+k]=(by[m+' '+k]||0)+v/100);if(x.t!=='x')add((x.t==='i'?'income ':'expense ')+x.c,x.a);add('fees',x.f)});
+const r=await gem(`You are a careful Bangladesh household finance assistant. Today is ${today()}. Use only the user's figures; never invent numbers; say what is missing. State assumptions and uncertainty, give the main argument against your advice, and be brief. For tax, fee or legal rules, cite the source and its date, or say it is unverified. Plain text, in ${D.bn?'Bangla':'English'}.`,[{text:JSON.stringify({balancesBDT:Object.fromEntries(ACC.map(k=>[k,bal(k)/100])),monthly:by})+'\nQuestion: '+q}],web?{tools:[{google_search:{}}]}:{});
+out.textContent=r.text;(r.g?.groundingChunks||[]).forEach(c=>{if(c.web?.uri?.startsWith('https://')){const a=document.createElement('a');a.href=c.web.uri;a.target='_blank';a.rel='noopener';a.textContent=c.web.title||'Source';out.append(document.createElement('br'),a)}});
+const s=r.g?.searchEntryPoint?.renderedContent;if(s){const d=document.createElement('div');d.attachShadow({mode:'open'}).innerHTML=s;out.append(d)}}
+async function give(name,text){const f=new File([text],name,{type:'text/plain'});try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e.name==='AbortError')return false}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();return true}
+const DO={
+async save(){const a=P(F.a);if(!a)return alert(T('Enter an amount','টাকার পরিমাণ দিন'));if(F.t==='x'&&F.acc===F.to)return alert(T('Pick two different accounts','দুটি আলাদা অ্যাকাউন্ট বাছুন'));
+if(F.t!=='x'&&!F.p)return alert(T('Pick a category','ক্যাটাগরি বাছুন'));D.tx.push({id:Date.now(),t:F.t,a,c:F.t==='x'?'':F.p+(F.s?'>'+F.s:''),item:F.t==='x'?'':F.item.trim(),acc:F.acc,to:F.to,f:F.fee&&F.t!=='i'&&FEE.includes(F.acc)?Math.round(a*D.bp[F.acc]/10000):0,d:F.d||today(),n:F.n});F=blank();await save();tab='home';render()},
+async del(v){if(confirm(T('Delete this entry?','মুছবেন?'))){D.tx=D.tx.filter(x=>x.id!=v);await save();render()}},
+parent(v){F.p=v;F.s='';render()},up(){F.p=F.s='';render()},quick(v){[F.p,F.s='']=v.split('>');render()},item(v){F.item=v;render()},
+yr(v){sel=v+sel.slice(4);cat='';render()},mon(v){sel=sel.slice(0,5)+v;cat='';render()},view(v){view=v;render()},cat(v){cat=cat===v?'':v;render()},go(v){sel=v;view='m';cat='';render();scrollTo(0,0)},
+why(){tab='ai';render();if(!key())return;$('#q').value=`Compare calendar month ${sel.slice(5)} across all years by category. What repeats, what changed, and what should I set aside?`;return ask()},
+lang(){D.bn=!D.bn;save();render()},
+async key(){localStorage.gk=$('#key').value.trim();await findModels()},
+parse(){const s=$('#qe').value.trim();if(s)return parse([{text:s}])},
+ask,
+async backup(){if(await give(`MAKs_Finances_Backup_${today()}.txt`,JSON.stringify(D))){D.last=new Date().toISOString();await save()}},
+csv(){give(`MAK_ledger_${today()}.csv`,'\uFEFF'+[['date','type','category','subcategory','item','account','to','amount','fee','fiscal_year','note'],...D.tx.map(x=>[x.d,{e:'expense',i:'income',x:'transfer'}[x.t],...String(x.c||'').split('>').concat('').slice(0,2),x.item||'',x.acc,x.t==='x'?x.to:'',x.a/100,x.f/100,fy(x.d),x.n])].map(r=>r.map(v=>`"${String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')}"`).join(',')).join('\n'))}};
+const fail=e=>{alert(e.message||e);const o=$('#out');if(o)o.textContent=''};
+document.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.tab){tab=d.tab;return render()}if(d.k){F[d.k]=d.k==='c'?+d.v:d.v;if(d.k==='t')F.p=F.s='';return render()}
+if(d.do){b.disabled=true;try{await DO[d.do](d.v)}catch(x){fail(x)}b.disabled=false}};
+document.oninput=e=>{const x=e.target;if(x.dataset.f)F[x.dataset.f]=x.type==='checkbox'?x.checked:x.value};
+document.onchange=async e=>{const x=e.target,d=x.dataset;try{
+if(d.open){D.open[d.open]=P(x.value);await save()}
+if(d.bp){D.bp[d.bp]=P(x.value);await save()}
+if(d.z){D.z[d.z]=x.value.trim();await save();$('#zk').innerHTML=zakat()}
+if(x.id==='model')localStorage.gm=x.value;
+if(x.id==='pic'&&x.files[0]){const f=x.files[0],url=await new Promise(r=>{const fr=new FileReader;fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});x.disabled=true;await parse([{inlineData:{mimeType:f.type,data:url.split(',')[1]}}])}
+if(x.id==='res'&&x.files[0]){const j=JSON.parse(await x.files[0].text());
+const ok=Array.isArray(j.tx)&&j.tx.every(t=>Number.isSafeInteger(t.id)&&Number.isSafeInteger(t.a)&&Number.isSafeInteger(t.f)&&/^\d{4}-\d\d-\d\d$/.test(t.d)&&ACC.includes(t.acc)&&(t.t==='x'?ACC.includes(t.to):['e','i'].includes(t.t)));
+if(!ok)throw Error('Not a valid backup file');if(confirm(`Replace everything with ${j.tx.length} entries?`)){D={...D,...j};mig();await save();render()}}
+}catch(err){x.disabled=false;fail(err)}};
+const q=indexedDB.open('mak',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');
+q.onsuccess=async()=>{db=q.result;D={...D,...await idb('readonly',s=>s.get('d'))};mig();navigator.storage?.persist?.();render()};
+q.onerror=()=>alert('Storage is unavailable. Open in Chrome, not in private mode.');
+navigator.serviceWorker?.register('sw.js');
+</script></body></html>
